@@ -82,6 +82,7 @@ export function formatArrivalDisplay(
   const [hour] = arrivalTime.split(":").map(Number);
   if (hour < POST_MIDNIGHT_HOUR_THRESHOLD) {
     const arrivalLabel = instant.toLocaleDateString(intlLocale, {
+      timeZone: PARIS_TZ,
       weekday: "short",
       day: "numeric",
       month: "short",

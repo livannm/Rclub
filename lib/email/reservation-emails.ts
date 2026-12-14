@@ -2,16 +2,14 @@ import { OCCASION_TYPES, TABLE_TYPES } from "@/lib/reservations/reservation-sche
 import type { ReservationRequest } from "@/lib/reservations/reservation-schema";
 import { formatArrivalDisplay } from "@/lib/reservations/arrival-datetime";
 import { formatArrivalTimeLabel } from "@/lib/reservations/arrival-slots";
+import { formatRequestedDate } from "@/lib/utils/club-date";
+import { formatEventDate } from "@/lib/utils/format-date";
 import { getFromEmail, sendEmail } from "./resend-client";
 
 function formatDate(iso?: string): string {
   if (!iso) return "—";
-  return new Date(iso).toLocaleDateString("fr-FR", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    year: "numeric"
-  });
+  if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) return formatRequestedDate(iso, "fr");
+  return formatEventDate(iso, "fr");
 }
 
 function tableTypeLabel(value?: string): string {
@@ -24,6 +22,15 @@ function arrivalLabel(reservation: ReservationRequest): string {
     return formatArrivalDisplay(reservation.date_requested, reservation.arrival_time, reservation.source_locale);
   }
   return formatArrivalTimeLabel(reservation.arrival_time);
+}
+
+function arrivalRow(reservation: ReservationRequest): string {
+  if (!reservation.arrival_time) return "";
+  return `
+            <tr>
+              <td style="padding:12px 16px;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:#8a7a60;border-bottom:1px solid #2a2218;width:40%;">Arrivée</td>
+              <td style="padding:12px 16px;font-size:14px;color:#f0e6c8;border-bottom:1px solid #2a2218;">${escapeHtml(arrivalLabel(reservation))}</td>
+            </tr>`;
 }
 
 function occasionTypeLabel(value?: string): string {
@@ -64,6 +71,7 @@ function requestReceivedHtml(reservation: ReservationRequest): string {
               <td style="padding:12px 16px;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:#8a7a60;border-bottom:1px solid #2a2218;width:40%;">Date souhaitée</td>
               <td style="padding:12px 16px;font-size:14px;color:#f0e6c8;border-bottom:1px solid #2a2218;">${date}</td>
             </tr>
+            ${arrivalRow(reservation)}
             <tr>
               <td style="padding:12px 16px;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:#8a7a60;">Personnes</td>
               <td style="padding:12px 16px;font-size:14px;color:#f0e6c8;">${reservation.guest_count}</td>
@@ -114,6 +122,7 @@ function confirmationHtml(reservation: ReservationRequest): string {
               <td style="padding:12px 16px;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:#8a7a60;border-bottom:1px solid #2a2218;">Date</td>
               <td style="padding:12px 16px;font-size:14px;color:#f0e6c8;border-bottom:1px solid #2a2218;">${date}</td>
             </tr>
+            ${arrivalRow(reservation)}
             <tr>
               <td style="padding:12px 16px;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:#8a7a60;">Personnes</td>
               <td style="padding:12px 16px;font-size:14px;color:#f0e6c8;">${reservation.guest_count}</td>
@@ -168,6 +177,7 @@ function refusalHtml(reservation: ReservationRequest): string {
 
 function cancellationHtml(reservation: ReservationRequest): string {
   const date = reservation.date_requested ? formatDate(reservation.date_requested) : "—";
+  const arrival = reservation.arrival_time ? ` (arrivée ${escapeHtml(arrivalLabel(reservation))})` : "";
 
   return `
 <!DOCTYPE html>
@@ -184,7 +194,7 @@ function cancellationHtml(reservation: ReservationRequest): string {
           <h1 style="margin:0 0 8px;font-size:22px;font-weight:700;letter-spacing:-0.02em;color:#f0e6c8;">Votre réservation a été annulée</h1>
           <p style="margin:0 0 24px;font-size:14px;color:#8a7a60;line-height:1.6;">Bonjour ${reservation.full_name},</p>
           <p style="margin:0 0 24px;font-size:14px;color:#b89c6a;line-height:1.6;">
-            Nous sommes au regret de vous informer que votre réservation prévue le <strong style="color:#f0e6c8;">${date}</strong> pour ${reservation.guest_count} personne${reservation.guest_count > 1 ? "s" : ""} a dû être annulée.
+            Nous sommes au regret de vous informer que votre réservation prévue le <strong style="color:#f0e6c8;">${date}</strong>${arrival} pour ${reservation.guest_count} personne${reservation.guest_count > 1 ? "s" : ""} a dû être annulée.
           </p>
           <p style="margin:0 0 24px;font-size:14px;color:#b89c6a;line-height:1.6;">
             Nous nous excusons sincèrement pour la gêne occasionnée. Notre équipe reste à votre disposition pour vous proposer une nouvelle date dès que possible.
@@ -229,6 +239,7 @@ function updateHtml(reservation: ReservationRequest): string {
               <td style="padding:12px 16px;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:#8a7a60;border-bottom:1px solid #2a2218;">Date</td>
               <td style="padding:12px 16px;font-size:14px;color:#f0e6c8;border-bottom:1px solid #2a2218;">${date}</td>
             </tr>
+            ${arrivalRow(reservation)}
             <tr>
               <td style="padding:12px 16px;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:#8a7a60;">Personnes</td>
               <td style="padding:12px 16px;font-size:14px;color:#f0e6c8;">${reservation.guest_count}</td>

@@ -46,10 +46,12 @@ describe("resolveArrivalInstant", () => {
 });
 
 describe("formatArrivalDisplay", () => {
-  it("labels post-midnight arrivals with the next day", () => {
+  it("labels post-midnight arrivals on the next Paris day", () => {
     const label = formatArrivalDisplay("2026-05-22", "00:30", "fr");
     expect(label).toContain("arrivée");
     expect(label).toContain("00h30");
+    expect(label).toContain("23");
+    expect(label.toLowerCase()).toMatch(/sam/);
   });
 });
 
